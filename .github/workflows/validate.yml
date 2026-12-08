@@ -1,0 +1,45 @@
+name: Validate UltiSync i18n
+
+on:
+  push:
+    branches:
+      - ci/i18n-validation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        id: dependencies
+        run: npm ci
+      - name: Build plugin
+        run: npm run build
+      - name: Run ESLint
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm run lint
+      - name: Run regression tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: npm test
+      - name: Upload plugin artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltiSync-i18n-test
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
